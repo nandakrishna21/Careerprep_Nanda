@@ -67,7 +67,7 @@ export default function AiResumeAnalyze() {
     try {
       const form = new FormData();
       form.append('file', file);
-      const res = await api.post<AnalyzeResult>('/resumes/analyze-file', form, {
+      const res = await api.post<AnalyzeResult>('/ai/resume/analyze', form, {
         headers: { 'Content-Type': 'multipart/form-data' },
       });
       setResult(res.data);

@@ -153,4 +153,4 @@ def analyze_stored_resume(id: int, user: CurrentUser, db: DbSession) -> dict:
     resume.analysis = analysis
     db.commit()
     achievements.unlock(db, user, "resume_first")
-    return {"ats_score": ats_score, "analysis": analysis}
+    return {**analysis, "analysis": analysis}

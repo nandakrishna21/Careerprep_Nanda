@@ -147,23 +147,28 @@ export default function AiResume() {
     setSearchParams({ id: value });
   };
 
+  const persist = async (): Promise<Resume> => {
+    const payload = { title: title.trim() || 'My Resume', template, data };
+    let saved: Resume;
+    if (resumeId) {
+      saved = await put<Resume>(`/resumes/${resumeId}`, payload);
+      setResumes((prev) => prev.map((r) => (r.id === saved.id ? saved : r)));
+    } else {
+      saved = await post<Resume>('/resumes', payload);
+      setResumeId(saved.id);
+      setSearchParams({ id: String(saved.id) });
+      setResumes((prev) => [...prev, saved]);
+    }
+    setDirty(false);
+    void loadList();
+    return saved;
+  };
+
   const save = async () => {
     setSaving(true);
     try {
-      const payload = { title: title.trim() || 'My Resume', template, data };
-      if (resumeId) {
-        const updated = await put<Resume>(`/resumes/${resumeId}`, payload);
-        setResumes((prev) => prev.map((r) => (r.id === updated.id ? updated : r)));
-        toast.success('Resume updated');
-      } else {
-        const created = await post<Resume>('/resumes', payload);
-        setResumeId(created.id);
-        setSearchParams({ id: String(created.id) });
-        setResumes((prev) => [...prev, created]);
-        toast.success('Resume saved');
-      }
-      setDirty(false);
-      void loadList();
+      await persist();
+      toast.success(resumeId ? 'Resume updated' : 'Resume saved');
     } catch (err) {
       toast.error(errorMessage(err));
     } finally {
@@ -194,15 +199,24 @@ export default function AiResume() {
   };
 
   const analyze = async () => {
-    if (!resumeId) {
-      toast.error('Save the resume before running ATS analysis.');
+    const hasContent =
+      data.personal.name.trim() ||
+      data.personal.summary.trim() ||
+      data.skills.length ||
+      data.education.length ||
+      data.experience.length ||
+      data.projects.length;
+    if (!hasContent) {
+      toast.error('Add some resume content before running ATS analysis.');
       return;
     }
     setAnalyzing(true);
     try {
-      const res = await post<AnalysisResult>(`/resumes/${resumeId}/ScanSearch`);
-      setAnalysis(res);
-      toast.success(`ATS score: ${res.ats_score}`);
+      const id = dirty || !resumeId ? (await persist()).id : resumeId;
+      const res = await post<AnalysisResult & { analysis?: AnalysisResult }>(`/resumes/${id}/analyze`);
+      const result = res.analysis ?? res;
+      setAnalysis(result);
+      toast.success(`ATS score: ${result.ats_score}`);
       void loadList();
     } catch (err) {
       const msg = errorMessage(err);

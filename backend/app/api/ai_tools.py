@@ -8,7 +8,7 @@ from pypdf import PdfReader
 
 from app.core.security import AdminUser, CurrentUser, DbSession
 from app.schemas.ai import CurrentAffairsGenerateRequest, ResumePolishRequest
-from app.services import gemini
+from app.services import achievements, gemini
 
 router = APIRouter(tags=["ai-tools"])
 
@@ -73,6 +73,7 @@ def analyze_resume(
         for item in recommendations
         if isinstance(item, dict)
     ]
+    achievements.unlock(db, user, "resume_first")
     return {
         "ats_score": max(0, min(100, ats_score)),
         "missing_keywords": [str(item) for item in (data_json.get("missing_keywords") or [])],
